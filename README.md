@@ -152,6 +152,6 @@ python src/predict.py --csv path/to/new_patients.csv --out predictions.csv
 Open to Junior Data Scientist / AI-ML Engineer roles 
 📍 Bengaluru, India
 
-- LinkedIn: linkedin.com/in/sandhiyajegan
+- LinkedIn: https://www.linkedin.com/in/sandhiyajegan
 - Email: sandhiyajeganathan2002@gmail.com
 - GitHub: https://github.com/sandhiyajeganathan2002-gif 
