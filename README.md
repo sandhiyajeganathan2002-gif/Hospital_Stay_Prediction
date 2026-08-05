@@ -40,7 +40,7 @@ This is framed as **multi-class classification**, not regression, because the ta
 
 ## Dataset
 
-**Source:** [HealthCare Analytics (Kaggle)](https://www.kaggle.com/datasets)
+**Source:** [Healthcare Analytics](https://d3ilbtxij3aepc.cloudfront.net/projects/CDS-Capstone-Projects/HealthCareAnalytics.zip)
 **Size:** 318,438 admission records, 18 raw features
 **Target:** `Stay` — 11 ordinal length-of-stay buckets
 
@@ -67,21 +67,16 @@ Missing values existed only in `Bed_Grade` and `City_Code_Patient` (mode-imputed
 ```
 ├── data/
 │   └── HealthCareAnalytics.csv
+├── LICENSE
 ├── notebooks/
 │   └── Hospital_Stay_Prediction.ipynb
-├── src/
-│   ├── preprocessing.py
-│   ├── train.py
-│   └── predict.py
-├── models/
 ├── reports/
 │   ├── figures/
 │   ├── metrics.json
 │   └── classification_report.txt
-├── app.py
+├── README.md
 ├── requirements.txt
-├── LICENSE
-└── README.md
+└──  LICENSE
 ```
 
 ## Approach
