@@ -4,25 +4,24 @@
 [![LightGBM](https://img.shields.io/badge/Model-LightGBM-success.svg)](https://lightgbm.readthedocs.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Summary:** Predicts how long a patient will stay in hospital using only admission-time data — no post-admission leakage. Best model (tuned LightGBM) gets 0.394 weighted F1 on an 11-class, heavily imbalanced target. See below for why that's a harder number to move than it looks.
-
 ---
 
 ## Table of Contents
-- [Project Overview](#project-overview)
+- [Overview](#overview)
 - [Problem Statement](#problem-statement)
-- [Dataset Description](#dataset-description)
-- [Technologies Used](#technologies-used)
-- [Workflow](#workflow)
+- [Dataset](#dataset)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Approach](#approach)
 - [Results](#results)
-- [Model Performance](#model-performance)
-- [How to Run the Project](#how-to-run-the-project)
+- [Screenshots](#screenshots)
+- [Installation / How to Run](#installation--how-to-run)
 - [Future Improvements](#future-improvements)
 - [Author](#author)
 
 ---
 
-## Project Overview
+## Overview
 
 Hospitals routinely struggle to plan bed capacity, staffing, and discharge logistics because length-of-stay (LOS) is only known in hindsight. This project builds a model that predicts a patient's LOS bucket **at the moment of admission**, using only information a hospital would already have at intake — hospital/ward details, patient demographics, admission type and severity, and deposit amount.
 
@@ -39,7 +38,7 @@ This is framed as **multi-class classification**, not regression, because the ta
 - No post-admission signal is used (diagnosis progression, treatment response, complications) — by design, since those aren't available at the point the prediction actually needs to be made.
 - A majority-class baseline would land around 27% accuracy; getting into the low-to-mid 40s across three independently tuned model families is in line with what's been reported elsewhere on this dataset.
 
-## Dataset Description
+## Dataset
 
 **Source:** [HealthCare Analytics (Kaggle)](https://www.kaggle.com/datasets)
 **Size:** 318,438 admission records, 18 raw features
@@ -55,70 +54,15 @@ This is framed as **multi-class classification**, not regression, because the ta
 
 Missing values existed only in `Bed_Grade` and `City_Code_Patient` (mode-imputed). The raw CSV (~25MB) is included in `data/` for reproducibility.
 
-## Technologies Used
+## Tech Stack
 
 - **Language:** Python 3.10+
 - **Data handling:** pandas, NumPy
 - **Modeling:** LightGBM, XGBoost, scikit-learn (Random Forest)
 - **Tuning/evaluation:** `RandomizedSearchCV`, stratified k-fold cross-validation
 - **Visualization:** matplotlib, seaborn
-- **Artifact persistence:** joblib
 
-## Workflow
-
-1. **EDA** — distribution checks, IQR outlier analysis, correlation heatmap, categorical cardinality review.
-2. **Preprocessing** — mode imputation, IQR-based outlier capping (fit on train split only — see [note below](#a-note-on-data-leakage)), log transform on the right-skewed `Admission_Deposit`, label encoding for categoricals.
-3. **Feature engineering** — `Admission_Severity` (combined admission type + severity), `Hospital_Freq` (hospital-level admission volume as a size/throughput proxy), ordinal age-band mapping.
-4. **Split** — stratified 80/20 train-test, preserving class balance on both sides.
-5. **Modeling** — LightGBM, Random Forest, and XGBoost, each tuned via `RandomizedSearchCV` (5 candidates × 3-fold CV).
-6. **Evaluation** — weighted precision/recall/F1 (the right metric given class imbalance) plus 5-fold stratified cross-validation.
-
-
-## Results
-
-| Model | Accuracy | Precision (weighted) | Recall (weighted) | F1 (weighted) |
-|---|---|---|---|---|
-| **LightGBM (tuned)** | **0.4277** | 0.4074 | 0.4277 | **0.3945** |
-| Random Forest (tuned) | 0.4220 | 0.4196 | 0.4220 | 0.3848 |
-| XGBoost (tuned) | 0.4250 | 0.4083 | 0.4250 | 0.3883 |
-
-*All models tuned via `RandomizedSearchCV` (5 candidates, 3-fold CV) — see [Workflow](#workflow) for full methodology.*
-
-![Model comparison](reports/figures/model_comparison.png)
-
-Weighted F1 is the deciding metric here — the classes are imbalanced, and misclassifying rare long-stay cases is clinically costlier than misclassifying common ones. LightGBM wins on F1 despite Random Forest's slightly better weighted precision, largely because its leaf-wise growth and gradient-based sampling handle the imbalance and row count more efficiently.
-
-## Model Performance
-
-![Confusion matrix](reports/figures/confusion_matrix.png)
-
-Strong on the two dominant classes (`11-20` and `21-30` days both exceed 65% recall), weaker on rare buckets like `61-70` and `91-100` days, where there's simply too little training signal.
-
-![Feature importance](reports/figures/feature_importance.png)
-
-`Admission_Deposit`, `Hospital_Freq`, and `Ward_Type` are the strongest predictors.
-
-**What's capping performance further:**
-- The target is ordinal, and none of these models know it — predicting `21-30` when the truth is `31-40` is penalized as heavily as predicting `More than 100 Days`.
-- No post-admission features are used, by design (a real deployment constraint, not a data gap).
-- Class imbalance in rare buckets limits recall there regardless of model choice.
-
-## How to Run the Project
-
-```bash
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Train the model (regenerates models/ and reports/)
-python src/train.py --data data/HealthCareAnalytics.csv
-
-# 3. Run inference on new records
-python src/predict.py --csv path/to/new_patients.csv --out predictions.csv
-
-
-```
-
-### Repo structure
+## Project Structure
 
 ```
 ├── data/
@@ -136,8 +80,60 @@ python src/predict.py --csv path/to/new_patients.csv --out predictions.csv
 │   └── classification_report.txt
 ├── app.py
 ├── requirements.txt
+├── LICENSE
 └── README.md
 ```
+
+## Approach
+
+1. **EDA** — distribution checks, IQR outlier analysis, correlation heatmap, categorical cardinality review.
+2. **Preprocessing** — mode imputation, IQR-based outlier capping (fit on train split only, to avoid leakage), log transform on the right-skewed `Admission_Deposit`, label encoding for categoricals.
+3. **Feature engineering** — `Admission_Severity` (combined admission type + severity), `Hospital_Freq` (hospital-level admission volume as a size/throughput proxy), ordinal age-band mapping.
+4. **Split** — stratified 80/20 train-test, preserving class balance on both sides.
+5. **Modeling** — LightGBM, Random Forest, and XGBoost, each tuned via `RandomizedSearchCV` (5 candidates × 3-fold CV).
+6. **Evaluation** — weighted precision/recall/F1 (the right metric given class imbalance) plus 5-fold stratified cross-validation.
+
+## Results
+
+| Model | Accuracy | Precision (weighted) | Recall (weighted) | F1 (weighted) |
+|---|---|---|---|---|
+| **LightGBM (tuned)** | **0.4277** | 0.4074 | 0.4277 | **0.3945** |
+| Random Forest (tuned) | 0.4220 | 0.4196 | 0.4220 | 0.3848 |
+| XGBoost (tuned) | 0.4250 | 0.4083 | 0.4250 | 0.3883 |
+
+*All models tuned via `RandomizedSearchCV` (5 candidates, 3-fold CV) — see [Approach](#approach) for full methodology.*
+
+![Model comparison](reports/figures/model_comparison.png)
+
+Weighted F1 is the deciding metric here — the classes are imbalanced, and misclassifying rare long-stay cases is clinically costlier than misclassifying common ones. LightGBM wins on F1 despite Random Forest's slightly better weighted precision, largely because its leaf-wise growth and gradient-based sampling handle the imbalance and row count more efficiently.
+
+`Admission_Deposit`, `Hospital_Freq`, and `Ward_Type` are the strongest predictors.
+
+**What's capping performance further:**
+- The target is ordinal, and none of these models know it — predicting `21-30` when the truth is `31-40` is penalized as heavily as predicting `More than 100 Days`.
+- No post-admission features are used, by design (a real deployment constraint, not a data gap).
+- Class imbalance in rare buckets limits recall there regardless of model choice.
+
+## Screenshots
+
+![Confusion matrix](reports/figures/confusion_matrix.png)
+
+Strong on the two dominant classes (`11-20` and `21-30` days both exceed 65% recall), weaker on rare buckets like `61-70` and `91-100` days, where there's simply too little training signal.
+
+![Feature importance](reports/figures/feature_importance.png)
+
+## Installation / How to Run
+
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. Train the model (regenerates models/ and reports/)
+python src/train.py --data data/HealthCareAnalytics.csv
+
+# 3. Run inference on new records
+python src/predict.py --csv path/to/new_patients.csv --out predictions.csv
+
 
 ## Future Improvements
 
@@ -149,9 +145,9 @@ python src/predict.py --csv path/to/new_patients.csv --out predictions.csv
 ## Author
 
 **Sandhiya Jeganathan**
-Open to Junior Data Scientist / AI-ML Engineer roles 
+Open to Junior Data Scientist / AI-ML Engineer roles
 📍 Bengaluru, India
 
 - LinkedIn: https://www.linkedin.com/in/sandhiyajegan
 - Email: sandhiyajeganathan2002@gmail.com
-- GitHub: https://github.com/sandhiyajeganathan2002-gif 
+- GitHub: https://github.com/sandhiyajeganathan2002-gif
