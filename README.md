@@ -133,7 +133,7 @@ python src/train.py --data data/HealthCareAnalytics.csv
 
 # 3. Run inference on new records
 python src/predict.py --csv path/to/new_patients.csv --out predictions.csv
-
+```
 
 ## Future Improvements
 
