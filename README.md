@@ -14,7 +14,6 @@
 - [Project Structure](#project-structure)
 - [Approach](#approach)
 - [Results](#results)
-- [Screenshots](#screenshots)
 - [Installation / How to Run](#installation--how-to-run)
 - [Future Improvements](#future-improvements)
 - [Author](#author)
@@ -40,7 +39,7 @@ This is framed as **multi-class classification**, not regression, because the ta
 
 ## Dataset
 
-**Source:** [Healthcare Analytics](https://d3ilbtxij3aepc.cloudfront.net/projects/CDS-Capstone-Projects/HealthCareAnalytics.zip)
+**Source:** [HealthCare Analytics (Kaggle)](https://www.kaggle.com/datasets)
 **Size:** 318,438 admission records, 18 raw features
 **Target:** `Stay` — 11 ordinal length-of-stay buckets
 
@@ -68,15 +67,9 @@ Missing values existed only in `Bed_Grade` and `City_Code_Patient` (mode-imputed
 ├── data/
 │   └── HealthCareAnalytics.csv
 ├── LICENSE
-├── notebooks/
-│   └── Hospital_Stay_Prediction.ipynb
-├── reports/
-│   ├── figures/
-│   ├── metrics.json
-│   └── classification_report.txt
+├── PRCP-1022-Hospital_Stay_Prediction.ipynb  
 ├── README.md
-├── requirements.txt
-└──  LICENSE
+└── requirements.txt
 ```
 
 ## Approach
@@ -98,8 +91,6 @@ Missing values existed only in `Bed_Grade` and `City_Code_Patient` (mode-imputed
 
 *All models tuned via `RandomizedSearchCV` (5 candidates, 3-fold CV) — see [Approach](#approach) for full methodology.*
 
-![Model comparison](reports/figures/model_comparison.png)
-
 Weighted F1 is the deciding metric here — the classes are imbalanced, and misclassifying rare long-stay cases is clinically costlier than misclassifying common ones. LightGBM wins on F1 despite Random Forest's slightly better weighted precision, largely because its leaf-wise growth and gradient-based sampling handle the imbalance and row count more efficiently.
 
 `Admission_Deposit`, `Hospital_Freq`, and `Ward_Type` are the strongest predictors.
@@ -109,14 +100,6 @@ Weighted F1 is the deciding metric here — the classes are imbalanced, and misc
 - No post-admission features are used, by design (a real deployment constraint, not a data gap).
 - Class imbalance in rare buckets limits recall there regardless of model choice.
 
-## Screenshots
-
-![Confusion matrix](reports/figures/confusion_matrix.png)
-
-Strong on the two dominant classes (`11-20` and `21-30` days both exceed 65% recall), weaker on rare buckets like `61-70` and `91-100` days, where there's simply too little training signal.
-
-![Feature importance](reports/figures/feature_importance.png)
-
 ## Installation / How to Run
 
 ```bash
@@ -124,11 +107,10 @@ Strong on the two dominant classes (`11-20` and `21-30` days both exceed 65% rec
 pip install -r requirements.txt
 
 # 2. Train the model (regenerates models/ and reports/)
-python src/train.py --data data/HealthCareAnalytics.csv
+python  --data data/HealthCareAnalytics.csv
 
 # 3. Run inference on new records
-python src/predict.py --csv path/to/new_patients.csv --out predictions.csv
-```
+python  --csv path/to/new_patients.csv --out predictions.csv
 
 ## Future Improvements
 
