@@ -112,6 +112,8 @@ python  --data data/HealthCareAnalytics.csv
 # 3. Run inference on new records
 python  --csv path/to/new_patients.csv --out predictions.csv
 
+```
+
 ## Future Improvements
 
 - **Ordinal-aware modeling** — try `mord` or regression on stay-length midpoints to exploit the class ordering the current models ignore.
